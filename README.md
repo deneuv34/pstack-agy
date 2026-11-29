@@ -57,6 +57,7 @@ Run `setup-pstack` once to pick your models. Each adapter says where that agent 
 | `scripts/sync.mjs` | Copies upstream into `upstream/`, then runs the build. |
 | `scripts/build.mjs` | Builds `harness/`, and stamps upstream's version into every manifest. |
 | `scripts/install-antigravity.mjs` | The Antigravity installer. |
+| `scripts/release.mjs` | Tags `main` and publishes its GitHub release, with notes made from the history since the last release. |
 
 A generated tree differs from upstream in these places only:
 
@@ -69,21 +70,20 @@ A generated tree differs from upstream in these places only:
 
 The build runs upstream's generator, so its checks run too. When upstream starts using a Cursor name that an adapter has no row for, or changes the generator in a way the build does not expect, the build fails instead of shipping a wrong tree.
 
-## Weekly sync
+## Weekly sync and releases
 
-[`.github/workflows/sync-upstream.yml`](./.github/workflows/sync-upstream.yml) runs every Monday at 03:17 UTC:
+[`.github/workflows/sync-upstream.yml`](./.github/workflows/sync-upstream.yml) runs every Monday at 03:17 UTC, and on every push to `main`:
 
 1. It copies the latest `pstack` from `cursor/plugins` `main` and rebuilds every tree.
-2. When nothing changed, it stops.
-3. Otherwise it commits the change. The message lists the upstream commits and the changed skill, agent, and script files.
-4. When upstream's version is new, it tags `v<version>` and publishes a GitHub release.
-5. When the sync fails, it opens an issue, or comments on the open one, with a link to the run.
+2. When that changed anything, it commits the change. The message lists the upstream commits and the changed skill, agent, and script files.
+3. When `main` ships something that the last release does not, it tags `main` and publishes a GitHub release. A change only to CI, scripts that no agent installs, or this README is not a release.
+4. When the sync or the release fails, it opens an issue, or comments on the open one, with a link to the run.
 
-To sync now, run the workflow from the Actions tab, or locally:
+Versions follow upstream, and every manifest carries upstream's version. The first release of an upstream version is tagged `v<version>`, such as `v0.15.49`. A later release on the same upstream version, such as an adapter fix, is tagged `v<version>+agy<n>`, such as `v0.15.49+agy1`, and leaves the manifests as they are.
 
-```
-node scripts/sync.mjs
-```
+Each release's notes are its changelog. They list this repository's commits and pull requests since the last release, then, for each sync in the release, the upstream commits and the changed skill, agent, and script files, and end with a link to the full comparison.
+
+To sync and release now, run the workflow from the Actions tab. To sync locally, run `node scripts/sync.mjs`. To see the next tag and its notes without publishing, run `node scripts/release.mjs --dry-run`.
 
 Build on Linux or macOS. On Windows the build works, but the trees lose the executable bit on scripts, so let CI make the commits.
 
