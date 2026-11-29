@@ -1,9 +1,13 @@
 name: Sync upstream pstack
 
-# Weekly: mirror pstack from cursor/plugins, rebuild every agent's tree, and release a new upstream version.
+# Weekly and on every push to main: mirror pstack from cursor/plugins, rebuild every agent's tree, and release
+# whatever main ships that the last release does not.
 on:
   schedule:
     - cron: "17 3 * * 1" # Mondays 03:17 UTC
+  # The sync's own push uses GITHUB_TOKEN, which never starts another run.
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       ref:
@@ -24,7 +28,10 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      # The release reads every tag and the history since the last one.
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-node@v7
         with:
@@ -47,7 +54,7 @@ jobs:
           REF: ${{ inputs.ref || 'main' }}
         run: node scripts/sync.mjs "$REF"
 
-      - name: Commit, tag, and release
+      - name: Commit the sync
         env:
           OLD: ${{ steps.before.outputs.commit }}
           SINCE: ${{ steps.before.outputs.since }}
@@ -79,12 +86,9 @@ jobs:
               commit -q -F -
           git push
 
-          tag="v$version"
-          if ! git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
-            git tag "$tag"
-            git push origin "$tag"
-            gh release create "$tag" --title "pstack $version" --notes-file notes.md
-          fi
+      # Tags v<version> for a new upstream version and v<version>+agy<n> after that, with notes from the history.
+      - name: Tag and release
+        run: node scripts/release.mjs
 
       - name: Open an issue on failure
         if: failure()
@@ -95,5 +99,5 @@ jobs:
           if [ -n "$number" ]; then
             gh issue comment "$number" --body "Failed again: $url"
           else
-            gh issue create --title "$title" --body "The sync from cursor/plugins failed: $url. The log names what changed upstream."
+            gh issue create --title "$title" --body "The sync from cursor/plugins or the release failed: $url. The log names the step and what changed."
           fi
