@@ -14,13 +14,26 @@ const UPSTREAM = join(ROOT, "upstream");
 const HARNESS = join(ROOT, "harness");
 const GENERATOR = "scripts/generate-pstack-harness-trees.mjs";
 
-// agentModel rewrites the Cursor slug in agents/*.md frontmatter, which these agents would misread: null drops the line.
+// agentFields sets keys in agents/*.md frontmatter that these agents would misread or miss: null drops the key.
 const TREES = {
   pi: { label: "pi", manifests: ["plugin.json"] },
   // .omp-plugin makes omp read the tree as an omp-native plugin, whose agent `model:` it parses as an omp selector.
-  omp: { label: "oh-my-pi", manifests: [".omp-plugin/plugin.json"], agentModel: null },
-  // Antigravity agents take only a tier: inherit, flash, or pro.
-  antigravity: { label: "Antigravity", manifests: ["plugin.json"], agentModel: "inherit" },
+  omp: { label: "oh-my-pi", manifests: [".omp-plugin/plugin.json"], agentFields: { model: null } },
+  antigravity: {
+    label: "Antigravity",
+    manifests: ["plugin.json"],
+    agentFields: {
+      // Antigravity takes a subagent's tier, never a slug, from each invoke_subagent call.
+      model: null,
+      // Without `tools` an Antigravity agent gets read-only tools, so poteto-agent could not edit or run anything.
+      // A name that is not an Antigravity tool stops the agent from starting. MCP tools come from inheritMcp.
+      tools: "[read_file, edit_file, write_file, run_command, manage_task, search_web, send_message]",
+      inheritMcp: "true",
+      // Keeps the agents out of the main-agent picker, as subagents everywhere else.
+      subagent: "true",
+      mainAgent: "false",
+    },
+  },
 };
 
 // Each swap must match, so an upstream change to the generator fails the build instead of producing a wrong tree.
@@ -42,15 +55,29 @@ function patch(source, name, { label, manifests }) {
   return source.replaceAll("Claude Code", label);
 }
 
-function setAgentModel(dir, model) {
+function setAgentFields(dir, fields) {
   for (const name of readdirSync(dir).filter((name) => name.endsWith(".md"))) {
     const path = join(dir, name);
-    const line = model === null ? "" : `model: ${model}\n`;
-    const text = readFileSync(path, "utf8").replace(/^(---\n(?:(?!---\n)[^\n]*\n)*?)model: [^\n]*\n/, `$1${line}`);
-    // A model line in a shape the swap missed would ship the Cursor slug, so fail instead.
-    const left = text.match(/^---\r?\n[\s\S]*?\n---/)?.[0].match(/^model:\s*(.*?)\s*$/m)?.[1];
-    if (left !== undefined && left !== model) throw new Error(`agents/${name} still has model: ${left}. Update setAgentModel.`);
-    writeFileSync(path, text);
+    const text = readFileSync(path, "utf8");
+    const match = text.match(/^---\n([\s\S]*?\n)---\n/);
+    if (!match) throw new Error(`agents/${name} has no frontmatter. Update setAgentFields.`);
+    // Each key owns its line and the indented lines under it, such as a YAML list.
+    const entries = match[1].split(/\n(?=\S)/).filter(Boolean);
+    for (const [key, value] of Object.entries(fields)) {
+      const index = entries.findIndex((entry) => entry.startsWith(`${key}:`));
+      if (value === null) {
+        if (index !== -1) entries.splice(index, 1);
+      } else if (index === -1) entries.push(`${key}: ${value}`);
+      else entries[index] = `${key}: ${value}`;
+    }
+    const frontmatter = `${entries.map((entry) => entry.replace(/\n$/, "")).join("\n")}\n`;
+    // A key in a shape the rewrite missed would ship the Cursor value, so fail instead.
+    for (const [key, value] of Object.entries(fields)) {
+      const lines = frontmatter.split("\n").filter((line) => line.startsWith(`${key}:`));
+      const want = value === null ? [] : [`${key}: ${value}`];
+      if (lines.join("\n") !== want.join("\n")) throw new Error(`agents/${name} has ${JSON.stringify(lines)} for ${key}. Update setAgentFields.`);
+    }
+    writeFileSync(path, `---\n${frontmatter}---\n${text.slice(match[0].length)}`);
   }
 }
 
@@ -71,7 +98,7 @@ for (const [name, tree] of Object.entries(TREES)) {
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
-  if ("agentModel" in tree) setAgentModel(join(HARNESS, name, "agents"), tree.agentModel);
+  if (tree.agentFields) setAgentFields(join(HARNESS, name, "agents"), tree.agentFields);
 }
 
 // Every manifest carries upstream's version, so each agent's updater sees a new upstream release as an update.
