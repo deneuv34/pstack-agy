@@ -36,12 +36,12 @@ Run a skill with `/skill:<name>`. To update, run `omp plugin marketplace update`
 
 ```
 git clone https://github.com/deneuv34/pstack-agy
-node pstack-agy/scripts/install-antigravity.mjs
+agy plugin install ./pstack-agy/harness/antigravity
 ```
 
-This copies the skills and the two agents into `~/.gemini/config/skills/` and `~/.gemini/config/agents/`, with the docs beside them. It refuses to overwrite a skill or agent that it did not install. Start a new conversation, then run a skill with `/<name>`, such as `/poteto-mode`. To update, run `git pull`, then the script again. To remove pstack, run the script with `--uninstall`.
+This installs pstack as a plugin in `~/.gemini/config/plugins/pstack/`. Run a skill with `/pstack:<name>`, such as `/pstack:poteto-mode`. A bare `/poteto-mode` does nothing, and `/swarm` is Antigravity's own swarm, so pstack's is `/pstack:swarm`. To update, run `git pull`, then the install command again. To remove pstack, run `agy plugin uninstall pstack`.
 
-With the `agy` CLI, you can run `agy plugin install ./pstack-agy/harness/antigravity` instead. Use one way, not both.
+Without the `agy` CLI, run `node pstack-agy/scripts/install-antigravity.mjs` instead. It copies the skills and the two agents into `~/.gemini/config/skills/` and `~/.gemini/config/agents/`, with the docs beside them, and refuses to overwrite a skill or agent that it did not install. Start a new conversation, then run a skill with `/<name>`, such as `/poteto-mode`. Here pstack's `/swarm` takes the place of Antigravity's own. To update, run `git pull`, then the script again. To remove pstack, run the script with `--uninstall`. Use one way, not both.
 
 ### First run, every agent
 
@@ -63,7 +63,8 @@ A generated tree differs from upstream in these places only:
 - The 22 skills that use Cursor names get one line under their title. It tells the agent to read its adapter first, the same line that upstream adds for Claude Code.
 - `docs/harness/` holds that agent's adapter.
 - The manifest is the one that agent reads: `.omp-plugin/plugin.json` for oh-my-pi, and `plugin.json` for pi and Antigravity.
-- The `model:` line in `agents/poteto-agent.md` holds a Cursor slug. oh-my-pi would read it as its own model selector, so its tree drops the line. Antigravity agents accept only `inherit`, `flash`, or `pro`, so its tree sets `inherit`.
+- The `model:` line in `agents/poteto-agent.md` holds a Cursor slug. oh-my-pi would read it as its own model selector, and Antigravity takes a tier from each subagent call instead, so both trees drop the line.
+- Antigravity gives an agent with no `tools` line read-only tools, and offers it as a main agent. So the Antigravity tree gives both agents `tools`, `inheritMcp`, `subagent: true`, and `mainAgent: false`.
 - A link to a pstack file that a tree leaves out points at that file on GitHub, as upstream's generator does.
 
 The build runs upstream's generator, so its checks run too. When upstream starts using a Cursor name that an adapter has no row for, or changes the generator in a way the build does not expect, the build fails instead of shipping a wrong tree.

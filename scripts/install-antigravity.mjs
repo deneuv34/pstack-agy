@@ -47,4 +47,4 @@ remove();
 for (const path of paths) cpSync(join(TREE, path), join(CONFIG, path), { recursive: true });
 const { version } = JSON.parse(readFileSync(join(TREE, "plugin.json"), "utf8"));
 writeFileSync(RECORD, `${JSON.stringify({ version, paths }, null, 2)}\n`);
-console.log(`installed pstack ${version} into ${CONFIG}: ${paths.length} paths. Start a new conversation, or run /skills reload.`);
+console.log(`installed pstack ${version} into ${CONFIG}: ${paths.length} paths. Start a new conversation, then run /poteto-mode.`);
