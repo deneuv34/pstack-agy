@@ -59,7 +59,7 @@ What works differently in OpenCode, and why:
 - A subagent cannot start subagents of its own until you set `experimental.subagent_depth` above 1 in `opencode.json`. Without it, a pstack step that nests subagents runs that work in the subagent itself.
 - Todo lists need `experimental.todo: true`. Without it, the agent keeps the list in its replies.
 - OpenCode uses an agent file's body as the agent's whole system prompt, so `poteto-agent` and `comment-sicko` run without OpenCode's own base prompt, as they do in Claude Code.
-- `setup-pstack` writes `~/.config/opencode/pstack-models.md`. OpenCode reads it every session only if you add it to `instructions` in `opencode.json`. Otherwise the agent reads it when a skill needs a model.
+- `setup-pstack` writes `pstack-models.md` into the same folder the installer used. OpenCode reads it every session only if you add it to `instructions` in `opencode.json`. Otherwise the agent reads it when a skill needs a model.
 - Sessions live in OpenCode's database, so the skills that read past transcripts fall back to git history.
 
 There is no `opencode plugin add` route yet. An OpenCode 2 plugin is JavaScript that registers skills and agents at runtime, and this port ships no runtime code that it cannot test against OpenCode itself.

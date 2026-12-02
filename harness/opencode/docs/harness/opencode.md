@@ -41,7 +41,7 @@ A `model` value is `<provider>/<model>`, with `#<variant>` for a reasoning level
 | `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | `model: "<provider>/claude-<family>-<version>#<effort>"`, such as `anthropic/claude-opus-5-5#xhigh`. Drop `-fast`. Take the provider from the model picker (`/models`). If no provider offers the model, omit `model`, and say so. |
 | A `gemini-*`, `gpt-*`, `grok-*`, or other slug | Split it the same way, with the last token as the variant: `gemini-4-neon-high` is `<provider>/gemini-4-neon#high`. If no provider offers the model, omit `model` so the subagent runs on the parent's model, and say so. |
 | `auto` or `inherit-parent` | Omit `model`. |
-| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.config/opencode/pstack-models.md`, or `pstack-models.md` in `$OPENCODE_CONFIG_DIR` when that is set. OpenCode loads it only when the user lists it under `instructions` in `opencode.json`, so read it when a skill needs a role's model. If the file or the role's line is missing, use the skill's default slug. |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `<config>/pstack-models.md`, where `<config>` is `$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`, the folder pstack's installer used. OpenCode loads it only when the user lists it under `instructions` in `opencode.json`, so read it when a skill needs a role's model. If the file or the role's line is missing, use the skill's default slug. |
 | A role value `<model> <effort>`, such as `anthropic/claude-opus-5-5 high` | `model: "<model>#<effort>"`. |
 
 ## setup-pstack
@@ -50,8 +50,8 @@ OpenCode loads no rule files, so `setup-pstack` writes a plain file that this ad
 
 - Detect. The detected models are the `provider/model` ids that the model picker (`/models`) lists, each with the variants it shows. Ask the user to confirm them. Write a real model as `<provider/model> <effort>`, such as `anthropic/claude-opus-5-5 xhigh`. The effort is the last token, so the budget step works as written.
 - Defaults. Map each default slug with the rows above: `claude-opus-5-5-xhigh-fast` is the detected Opus 5.5 id with `xhigh`, `claude-opus-5-5-high-fast` is that id with `high`, `claude-fable-5-2-high` is the detected Fable 5.2 id with `high`, and `gemini-4-neon-high` is the detected Gemini 4 Neon id with `high`. A default with no detected id is `inherit-parent`.
-- Write. Write `~/.config/opencode/pstack-models.md` with no frontmatter, then the comment lines, the `# budget` line, and one line per role from step 5. Overwrite the whole file. Never put the role lines in `AGENTS.md`.
-- Confirm. Tell the user they can add `"instructions": ["~/.config/opencode/pstack-models.md"]` to `opencode.json` so every session has the role lines in context.
+- Write. Write `<config>/pstack-models.md`, with `<config>` resolved as in Models, with no frontmatter, then the comment lines, the `# budget` line, and one line per role from step 5. Overwrite the whole file. Never put the role lines in `AGENTS.md`.
+- Confirm. Tell the user they can add that file's absolute path to `instructions` in `opencode.json` so every session has the role lines in context.
 
 ## Paths
 
