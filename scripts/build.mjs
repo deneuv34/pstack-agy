@@ -34,6 +34,19 @@ const TREES = {
       mainAgent: "false",
     },
   },
+  opencode: {
+    label: "OpenCode",
+    // OpenCode reads no manifest. plugin.json carries the version that install-opencode.mjs records.
+    manifests: ["plugin.json"],
+    agentFields: {
+      // OpenCode 2 takes `provider/model#variant`, and a Cursor slug there fails the subagent. A subagent with no model runs on its parent's.
+      model: null,
+      // A key OpenCode 2 does not know makes it read the whole file as a V1 agent. Its subagents always run in the background.
+      is_background: null,
+      // A custom agent defaults to `primary`, which the `subagent` tool refuses to start.
+      mode: "subagent",
+    },
+  },
 };
 
 // Each swap must match, so an upstream change to the generator fails the build instead of producing a wrong tree.
