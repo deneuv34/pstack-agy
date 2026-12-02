@@ -18,7 +18,7 @@ pstack skills use Cursor names. In oh-my-pi (`omp`), read this file once per ses
 | --- | --- |
 | `subagent_type: generalPurpose` | `agent: "task"`, the built-in full-access worker. |
 | `poteto-agent`, `comment-sicko` | `agent: "poteto-agent"`, `agent: "comment-sicko"`. The pstack plugin ships both. |
-| The `model:` line in `poteto-agent`'s file | The oh-my-pi tree drops it. `task` takes no model per call, so `poteto-agent` runs on omp's `task` model role, or on its entry in the `task.agentModelOverrides` setting. When the schema lists `effort` (setting `task.enableEffort`), pass `hi` for `xhigh`, `high`, or `max`, `med` for `medium`, and `lo` for `low` or `minimal`. Say once per run which model the role ran on. |
+| The `model:` line in `poteto-agent`'s file | The oh-my-pi tree drops it. `task` takes no model per call, so `poteto-agent` runs on omp's `task` model role, or on its entry in the `task.agentModelOverrides` setting. When the schema lists `effort` (setting `task.enableEffort`), pass `hi` for `xhigh`, `high`, or `max`, `med` for `medium`, and `lo` for `low` or `minimal`. Write the fallback line in Models for it. |
 | `readonly: true` | `agent: "scout"` when a fast read-only search fits, since it has only `read`, `grep`, `glob`, and `web_search`. Otherwise keep the agent, and the brief says "do not edit files", and you check `git status` afterward. |
 | `readonly: false` | `agent: "task"`. |
 | `environment: "cloud"` | `isolated: true` on the item when the schema lists it, which runs the subagent in its own worktree. Otherwise create one with `git worktree add` and tell the worker to work only there. Name the branch or commit the worker checks out. |
@@ -30,7 +30,7 @@ pstack skills use Cursor names. In oh-my-pi (`omp`), read this file once per ses
 
 ## Models
 
-`task` takes no model per call. A subagent runs on its agent's model, on omp's `task` model role, or on the agent's entry in the `task.agentModelOverrides` setting. Per call you can pass only `effort`, as in Subagent fields. So a panel that asks for several models runs each seat on the `task` model unless the user has set overrides. Say so once per run, and still run one subagent per panel entry, naming in each brief the seat it fills. Map a slug to an omp selector only to tell the user what to put in a model role or an override.
+`task` takes no model per call. A subagent runs on its agent's model, on omp's `task` model role, or on the agent's entry in the `task.agentModelOverrides` setting. Per call you can pass only `effort`, as in Subagent fields. So a panel that asks for several models runs each seat on the `task` model unless the user has set overrides. When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in oh-my-pi: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. Still run one subagent per panel entry, naming in each brief the seat it fills. Map a slug to an omp selector only to tell the user what to put in a model role or an override.
 
 | Cursor | oh-my-pi |
 | --- | --- |

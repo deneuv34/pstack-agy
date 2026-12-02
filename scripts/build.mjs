@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Build harness/<agent>/ from upstream/ with no hand edits.
-// claude-code is the tree upstream generates, copied as is. Every other tree comes from upstream's own generator,
+// claude-code is the tree upstream generates, copied as is except for CLAUDE_CODE.swaps. Every other tree comes from upstream's own generator,
 // pointed at that agent's adapter in adapters/, so its files match upstream byte for byte except the one adapter
 // line each wrapped SKILL.md gets, exactly as upstream does for Claude Code.
 
@@ -16,9 +16,22 @@ const GENERATOR = "scripts/generate-pstack-harness-trees.mjs";
 
 // agentFields sets keys in agents/*.md frontmatter that these agents would misread or miss: null drops the key.
 const TREES = {
-  pi: { label: "pi", manifests: ["plugin.json"] },
+  pi: {
+    label: "pi",
+    manifests: ["plugin.json"],
+    swaps: lookup(
+      "search `~/.pi/agent/` and `.pi/` for a file whose path ends in `harness/pi/skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy whose `harness/pi/plugin.json` has the highest `version`.",
+    ),
+  },
   // .omp-plugin makes omp read the tree as an omp-native plugin, whose agent `model:` it parses as an omp selector.
-  omp: { label: "oh-my-pi", manifests: [".omp-plugin/plugin.json"], agentFields: { model: null } },
+  omp: {
+    label: "oh-my-pi",
+    manifests: [".omp-plugin/plugin.json"],
+    agentFields: { model: null },
+    swaps: lookup(
+      "search `~/.omp/plugins/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy whose `.omp-plugin/plugin.json` has the highest `version`.",
+    ),
+  },
   antigravity: {
     label: "Antigravity",
     manifests: ["plugin.json"],
@@ -33,6 +46,9 @@ const TREES = {
       subagent: "true",
       mainAgent: "false",
     },
+    swaps: lookup(
+      "search `~/.gemini/config/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the one under `plugins/pstack/`, which `agy plugin install` keeps current.",
+    ),
   },
   opencode: {
     label: "OpenCode",
@@ -46,26 +62,55 @@ const TREES = {
       // A custom agent defaults to `primary`, which the `subagent` tool refuses to start.
       mode: "subagent",
     },
-    // An agent's body is its whole system prompt and it never reads the adapter, so a Cursor path in it is followed as written.
-    agentSwaps: {
-      "poteto-agent.md": [
-        [
-          "search `~/.cursor/plugins/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy whose `.cursor-plugin/plugin.json` has the highest `version`.",
-          "call the `skill` tool with `id: \"poteto-mode\"`. It loads the skill and prints the folder that holds its `SKILL.md`.",
-        ],
-        ["If no such file exists, stop and tell your parent.", "If the tool cannot load it, stop and tell your parent."],
-      ],
-    },
+    swaps: lookup(
+      "call the `skill` tool with `id: \"poteto-mode\"`. It loads the skill and prints the folder that holds its `SKILL.md`.",
+      "If the tool cannot load it, stop and tell your parent.",
+    ),
   },
 };
 
-// Each swap must match, so an upstream change to an agent fails the build instead of shipping a Cursor path.
-function swapAgentText(dir, swaps) {
+// The claude-code tree is upstream's own, changed only by these swaps.
+const CLAUDE_CODE = {
+  swaps: {
+    ...lookup(
+      "search `~/.claude/plugins/` and `~/.claude/skills/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy under `~/.claude/plugins/` whose `.claude-plugin/plugin.json` has the highest `version`.",
+    ),
+    // Upstream's Claude Code adapter says only "say so" when a model falls back, which agents skip.
+    "docs/harness/claude-code.md": [
+      [
+        "| A `gemini-*` or other non-Claude slug | Omit `model` so the agent runs on the session model, and say so. |",
+        "| A `gemini-*` or other non-Claude slug | Omit `model` so the agent runs on the session model, and write the fallback line below. |",
+      ],
+      [
+        "| A role value `<model> <effort>`, such as `opus high` | `model: \"opus\"` and `effort: \"high\"`. |\n",
+        "| A role value `<model> <effort>`, such as `opus high` | `model: \"opus\"` and `effort: \"high\"`. |\n\n" +
+          "When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in Claude Code: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask.\n",
+      ],
+    ],
+  },
+};
+
+// poteto-agent's prompt tells it where to find poteto-mode when its parent gives no path. The agent never reads the
+// adapter, so it follows that Cursor path as written and stops. Each tree swaps in where its agent installs pstack.
+function lookup(search, missing = "If no such file exists, stop and tell your parent.") {
+  return {
+    "agents/poteto-agent.md": [
+      [
+        "search `~/.cursor/plugins/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy whose `.cursor-plugin/plugin.json` has the highest `version`.",
+        search,
+      ],
+      ["If no such file exists, stop and tell your parent.", missing],
+    ],
+  };
+}
+
+// Each swap must match, so an upstream change fails the build instead of shipping a Cursor path.
+function swapText(dir, swaps) {
   for (const [name, pairs] of Object.entries(swaps)) {
     const path = join(dir, name);
     let text = readFileSync(path, "utf8");
     for (const [from, to] of pairs) {
-      if (!text.includes(from)) throw new Error(`agents/${name} no longer contains ${from}. Update agentSwaps in scripts/build.mjs.`);
+      if (!text.includes(from)) throw new Error(`${name} no longer contains ${from}. Update its swaps in scripts/build.mjs.`);
       text = text.replace(from, to);
     }
     writeFileSync(path, text);
@@ -119,6 +164,7 @@ function setAgentFields(dir, fields) {
 
 rmSync(HARNESS, { recursive: true, force: true });
 cpSync(join(UPSTREAM, "harness", "pstack", "claude-code"), join(HARNESS, "claude-code"), { recursive: true });
+swapText(join(HARNESS, "claude-code"), CLAUDE_CODE.swaps);
 
 const generator = readFileSync(join(UPSTREAM, GENERATOR), "utf8");
 for (const [name, tree] of Object.entries(TREES)) {
@@ -135,7 +181,7 @@ for (const [name, tree] of Object.entries(TREES)) {
     rmSync(stage, { recursive: true, force: true });
   }
   if (tree.agentFields) setAgentFields(join(HARNESS, name, "agents"), tree.agentFields);
-  if (tree.agentSwaps) swapAgentText(join(HARNESS, name, "agents"), tree.agentSwaps);
+  if (tree.swaps) swapText(join(HARNESS, name), tree.swaps);
 }
 
 // Every manifest carries upstream's version, so each agent's updater sees a new upstream release as an update.

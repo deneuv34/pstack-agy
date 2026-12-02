@@ -32,10 +32,12 @@ pi has no subagent, todo, or question tool of its own. A pstack subagent is a se
 
 ## Models
 
+When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in pi: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask.
+
 | Cursor | pi |
 | --- | --- |
-| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | `--model <provider>/claude-<family>-<version> --thinking <effort>`, such as `--model anthropic/claude-opus-5-5 --thinking xhigh`. Drop `-fast`. Take the provider from `pi --list-models claude-<family>-<version>`. If it shows no match, omit `--model`, and say so. |
-| A `gemini-*`, `gpt-*`, `grok-*`, or other slug | Split it the same way, with the last token as `--thinking`: `gemini-4-neon-high` is `--model <provider>/gemini-4-neon --thinking high`. If `pi --list-models <id>` shows no match, omit `--model` so the run uses pi's default model, and say so. |
+| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | `--model <provider>/claude-<family>-<version> --thinking <effort>`, such as `--model anthropic/claude-opus-5-5 --thinking xhigh`. Drop `-fast`. Take the provider from `pi --list-models claude-<family>-<version>`. If it shows no match, omit `--model`, and write the fallback line. |
+| A `gemini-*`, `gpt-*`, `grok-*`, or other slug | Split it the same way, with the last token as `--thinking`: `gemini-4-neon-high` is `--model <provider>/gemini-4-neon --thinking high`. If `pi --list-models <id>` shows no match, omit `--model` so the run uses pi's default model, and write the fallback line. |
 | `auto` or `inherit-parent` | Pass the model this session runs on when you know it. Otherwise omit `--model`, and the run uses pi's default model. |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.pi/agent/pstack-models.md`. pi does not load it on its own, so read it when a skill needs a role's model. If the file or the role's line is missing, use the skill's default slug. |
 | A role value `<model> <effort>`, such as `anthropic/claude-opus-5-5 high` | `--model <model> --thinking <effort>`. |

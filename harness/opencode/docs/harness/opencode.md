@@ -36,10 +36,12 @@ A subagent cannot start subagents of its own unless the user raised `experimenta
 
 A `model` value is `<provider>/<model>`, with `#<variant>` for a reasoning level, such as `anthropic/claude-opus-5-5#xhigh`. The variants are the model's own. When a call names a variant the model does not have, the tool error lists the ones it has: take the highest one at or below the effort you wanted, or omit the variant.
 
+When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in OpenCode: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. Omitting `model` because no `pstack-models.md` exists still needs the line when the skill's default names a model.
+
 | Cursor | OpenCode |
 | --- | --- |
-| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | `model: "<provider>/claude-<family>-<version>#<effort>"`, such as `anthropic/claude-opus-5-5#xhigh`. Drop `-fast`. Take the provider from the model picker (`/models`). If no provider offers the model, omit `model`, and say so. |
-| A `gemini-*`, `gpt-*`, `grok-*`, or other slug | Split it the same way, with the last token as the variant: `gemini-4-neon-high` is `<provider>/gemini-4-neon#high`. If no provider offers the model, omit `model` so the subagent runs on the parent's model, and say so. |
+| `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | `model: "<provider>/claude-<family>-<version>#<effort>"`, such as `anthropic/claude-opus-5-5#xhigh`. Drop `-fast`. Take the provider from the model picker (`/models`). If no provider offers the model, omit `model`, and write the fallback line. |
+| A `gemini-*`, `gpt-*`, `grok-*`, or other slug | Split it the same way, with the last token as the variant: `gemini-4-neon-high` is `<provider>/gemini-4-neon#high`. If no provider offers the model, omit `model` so the subagent runs on the parent's model, and write the fallback line. |
 | `auto` or `inherit-parent` | Omit `model`. |
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `<config>/pstack-models.md`, where `<config>` is `$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`, the folder pstack's installer used. OpenCode loads it only when the user lists it under `instructions` in `opencode.json`, so read it when a skill needs a role's model. If the file or the role's line is missing, use the skill's default slug. |
 | A role value `<model> <effort>`, such as `anthropic/claude-opus-5-5 high` | `model: "<model>#<effort>"`. |
