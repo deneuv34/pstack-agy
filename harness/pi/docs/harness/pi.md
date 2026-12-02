@@ -8,7 +8,7 @@ pi has no subagent, todo, or question tool of its own. A pstack subagent is a se
 
 | Cursor | pi |
 | --- | --- |
-| `Task` | `bash` running `pi --print --no-session "<brief>"` with the flags in Subagent fields. The brief is the subagent's whole context, so it carries everything the subagent needs. The subagent's final text comes back on stdout. If the session lists a `subagent` tool, such as the one from pi's subagent example extension, use that instead. |
+| `Task` | `bash` running `pi --print --no-session "<brief>"` with the flags in Subagent fields. The brief is the subagent's whole context, so it carries everything the subagent needs. The subagent's final text comes back on stdout. If the session lists a `subagent` tool, such as the one from pi's subagent example extension, use that instead. Before each call, map the role's model with Models. When the role falls back, write the Models fallback line first, in that exact shape. |
 | `AskQuestion` | Ask in plain text and end your turn. In `--print` mode no one can answer, so take the default the skill names and say so. |
 | Open a todolist, or copy steps into the todolist tool | Use a `todo` tool if the session lists one. Otherwise keep the list in your reply and update it at each phase. |
 | Run another pstack skill (`/name` or "the **name** skill") | `read` `<pstack>/skills/<name>/SKILL.md` and follow it. When you tell the user to type it, write `/skill:<name>`. |
@@ -32,7 +32,7 @@ pi has no subagent, todo, or question tool of its own. A pstack subagent is a se
 
 ## Models
 
-When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in pi: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask.
+When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in pi: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. For example: `Model fallback in pi: feature runs on the session model. No provider here offers claude-opus-5-5.` Keep the colon after the agent name and name the model the role actually runs on.
 
 | Cursor | pi |
 | --- | --- |

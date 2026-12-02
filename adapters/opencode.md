@@ -8,7 +8,7 @@ The rows name OpenCode 2 tools. OpenCode 1 names some of them differently, such 
 
 | Cursor | OpenCode |
 | --- | --- |
-| `Task` | `subagent`, with `agent`, `description`, `prompt`, and `model` when a row below sets it. A new subagent starts with a fresh context, so the prompt carries everything it needs. |
+| `Task` | `subagent`, with `agent`, `description`, `prompt`, and `model` when a row below sets it. A new subagent starts with a fresh context, so the prompt carries everything it needs. Before each call, map the role's model with Models. When the role falls back, write the Models fallback line first, in that exact shape. |
 | `AskQuestion` | `question`. In `opencode run` no one can answer, so take the default the skill names and say so. |
 | Open a todolist, or copy steps into the todolist tool | `todowrite` when the session lists it. OpenCode turns it on only with `experimental.todo`. Otherwise keep the list in your reply and update it at each phase. |
 | Run another pstack skill (`/name` or "the **name** skill") | `skill` with `id: "<name>"`, or `read` `<pstack>/skills/<name>/SKILL.md`, and follow it. Most pstack skills set `disable-model-invocation`, so OpenCode leaves them out of the skill list, but `skill` still loads them by id. When you tell the user to type it, write `@<name>`. |
@@ -36,7 +36,7 @@ A subagent cannot start subagents of its own unless the user raised `experimenta
 
 A `model` value is `<provider>/<model>`, with `#<variant>` for a reasoning level, such as `anthropic/claude-opus-5-5#xhigh`. The variants are the model's own. When a call names a variant the model does not have, the tool error lists the ones it has: take the highest one at or below the effort you wanted, or omit the variant.
 
-When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in OpenCode: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. Omitting `model` because no `pstack-models.md` exists still needs the line when the skill's default names a model.
+When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in OpenCode: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. For example: `Model fallback in OpenCode: feature runs on the session model. No provider here offers claude-opus-5-5.` Keep the colon after the agent name and name the model the role actually runs on. Omitting `model` because no `pstack-models.md` exists still needs the line when the skill's default names a model.
 
 | Cursor | OpenCode |
 | --- | --- |

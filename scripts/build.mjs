@@ -72,11 +72,21 @@ const TREES = {
 // The claude-code tree is upstream's own, changed only by these swaps.
 const CLAUDE_CODE = {
   swaps: {
-    ...lookup(
+    ...withSwap(lookup(
       "search `~/.claude/plugins/` and `~/.claude/skills/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy under `~/.claude/plugins/` whose `.claude-plugin/plugin.json` has the highest `version`.",
     ),
+    // Claude Code takes only an alias here. Upstream's Cursor slug makes it fall back to another model when the parent passes none.
+    "agents/poteto-agent.md", ["\nmodel: claude-opus-5-5-xhigh-fast\n", "\nmodel: opus\n"]),
     // Upstream's Claude Code adapter says only "say so" when a model falls back, which agents skip.
     "docs/harness/claude-code.md": [
+      [
+        "| The `model:` line in `poteto-agent`'s file | It holds a Cursor slug. Pass `model` and `effort` on every `Agent` call that spawns `pstack:poteto-agent`, mapped with the Models table, so that slug never reaches the API. |",
+        "| The `model:` line in `poteto-agent`'s file | The Claude Code tree sets it to `opus`. Still pass `model` and `effort` on every `Agent` call that spawns `pstack:poteto-agent`, mapped with the Models table. |",
+      ],
+      [
+        "| `Task` | `Agent` |",
+        "| `Task` | `Agent`. Before each call, map the role's model with Models. When the role falls back, write the Models fallback line first, in that exact shape. |",
+      ],
       [
         "| A `gemini-*` or other non-Claude slug | Omit `model` so the agent runs on the session model, and say so. |",
         "| A `gemini-*` or other non-Claude slug | Omit `model` so the agent runs on the session model, and write the fallback line below. |",
@@ -84,7 +94,8 @@ const CLAUDE_CODE = {
       [
         "| A role value `<model> <effort>`, such as `opus high` | `model: \"opus\"` and `effort: \"high\"`. |\n",
         "| A role value `<model> <effort>`, such as `opus high` | `model: \"opus\"` and `effort: \"high\"`. |\n\n" +
-          "When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in Claude Code: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask.\n",
+          "When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in Claude Code: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. " +
+          "For example: `Model fallback in Claude Code: swarm workers runs on the session model. gemini-4-neon is not a Claude model.` Keep the colon after the agent name and name the model the role actually runs on.\n",
       ],
     ],
   },
@@ -102,6 +113,10 @@ function lookup(search, missing = "If no such file exists, stop and tell your pa
       ["If no such file exists, stop and tell your parent.", missing],
     ],
   };
+}
+
+function withSwap(swaps, path, pair) {
+  return { ...swaps, [path]: [...(swaps[path] ?? []), pair] };
 }
 
 // Each swap must match, so an upstream change fails the build instead of shipping a Cursor path.

@@ -6,7 +6,7 @@ pstack skills use Cursor names. In Claude Code, read this file once per session,
 
 | Cursor | Claude Code |
 | --- | --- |
-| `Task` | `Agent` |
+| `Task` | `Agent`. Before each call, map the role's model with Models. When the role falls back, write the Models fallback line first, in that exact shape. |
 | `AskQuestion` | `AskUserQuestion`. In `-p` mode it is absent, so ask in plain text. |
 | Open a todolist, or copy steps into the todolist tool | Use `TodoWrite` if the session offers it. Otherwise keep the list in your reply and update it at each phase. |
 | Run another pstack skill (`/name` or "the **name** skill") | `Read` `<pstack>/skills/<name>/SKILL.md` and follow it. The `Skill` tool refuses most pstack skills. When you tell the user to type it, write `/pstack:<name>`. |
@@ -18,7 +18,7 @@ pstack skills use Cursor names. In Claude Code, read this file once per session,
 | --- | --- |
 | `subagent_type: generalPurpose` | `subagent_type: "general-purpose"` |
 | `poteto-agent`, `comment-sicko` | `pstack:poteto-agent`, `pstack:comment-sicko` |
-| The `model:` line in `poteto-agent`'s file | It holds a Cursor slug. Pass `model` and `effort` on every `Agent` call that spawns `pstack:poteto-agent`, mapped with the Models table, so that slug never reaches the API. |
+| The `model:` line in `poteto-agent`'s file | The Claude Code tree sets it to `opus`. Still pass `model` and `effort` on every `Agent` call that spawns `pstack:poteto-agent`, mapped with the Models table. |
 | `readonly: true` | `subagent_type: "Explore"`. It keeps `Bash`, so the brief also says "do not edit files", and you check `git status` afterward. |
 | `readonly: false` | `general-purpose`. It keeps the session's MCP servers. |
 | `environment: "cloud"` | `isolation: "worktree"`. Name the branch or commit the worker checks out. |
@@ -38,7 +38,7 @@ pstack skills use Cursor names. In Claude Code, read this file once per session,
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.claude/rules/pstack-models.md`. Claude Code loads it into every new session, so its role lines are already in context. If they are not, read the file. If the file or the role's line is missing, use the skill's default slug. |
 | A role value `<model> <effort>`, such as `opus high` | `model: "opus"` and `effort: "high"`. |
 
-When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in Claude Code: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask.
+When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in Claude Code: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. For example: `Model fallback in Claude Code: swarm workers runs on the session model. gemini-4-neon is not a Claude model.` Keep the colon after the agent name and name the model the role actually runs on.
 
 ## setup-pstack
 

@@ -6,7 +6,7 @@ pstack skills use Cursor names. In oh-my-pi (`omp`), read this file once per ses
 
 | Cursor | oh-my-pi |
 | --- | --- |
-| `Task` | `task`. In its batch shape, `context` goes to every subagent and each `tasks` item is one subagent with its own `task` text. Fill every field the schema marks required. Items in one call run in parallel. |
+| `Task` | `task`. In its batch shape, `context` goes to every subagent and each `tasks` item is one subagent with its own `task` text. Fill every field the schema marks required. Items in one call run in parallel. Before each call, map the role's model with Models. When the role falls back, write the Models fallback line first, in that exact shape. |
 | `AskQuestion` | `ask`. In `omp --print` mode it is absent, so ask in plain text. |
 | Open a todolist, or copy steps into the todolist tool | `todo`, with `init` for the list and `start` and `done` as each step moves. |
 | Run another pstack skill (`/name` or "the **name** skill") | `read` `<pstack>/skills/<name>/SKILL.md` and follow it. When you tell the user to type it, write `/skill:<name>`. |
@@ -30,7 +30,7 @@ pstack skills use Cursor names. In oh-my-pi (`omp`), read this file once per ses
 
 ## Models
 
-`task` takes no model per call. A subagent runs on its agent's model, on omp's `task` model role, or on the agent's entry in the `task.agentModelOverrides` setting. Per call you can pass only `effort`, as in Subagent fields. So a panel that asks for several models runs each seat on the `task` model unless the user has set overrides. When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in oh-my-pi: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. Still run one subagent per panel entry, naming in each brief the seat it fills. Map a slug to an omp selector only to tell the user what to put in a model role or an override.
+`task` takes no model per call. A subagent runs on its agent's model, on omp's `task` model role, or on the agent's entry in the `task.agentModelOverrides` setting. Per call you can pass only `effort`, as in Subagent fields. So a panel that asks for several models runs each seat on the `task` model unless the user has set overrides. When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in oh-my-pi: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. For example: `Model fallback in oh-my-pi: feature runs on the session model. No provider here offers claude-opus-5-5.` Keep the colon after the agent name and name the model the role actually runs on. Still run one subagent per panel entry, naming in each brief the seat it fills. Map a slug to an omp selector only to tell the user what to put in a model role or an override.
 
 | Cursor | oh-my-pi |
 | --- | --- |

@@ -8,7 +8,7 @@ The rows name the tools of the Antigravity App and the `agy` CLI. The Antigravit
 
 | Cursor | Antigravity |
 | --- | --- |
-| `Task` | `invoke_subagent`, with `TypeName`, `Role`, and `Prompt`, and `Model` and `Workspace` when a row below sets them. A subagent starts with a fresh context, so the brief carries everything it needs. |
+| `Task` | `invoke_subagent`, with `TypeName`, `Role`, and `Prompt`, and `Model` and `Workspace` when a row below sets them. A subagent starts with a fresh context, so the brief carries everything it needs. Before each call, map the role's model with Models. When the role falls back, write the Models fallback line first, in that exact shape. |
 | `AskQuestion` | `ask_question`. When the session has none, ask in plain text. |
 | Open a todolist, or copy steps into the todolist tool | `update_steps`, which replaces the whole list each call, when the session offers it. Otherwise keep the list in your reply and update it at each phase. |
 | Run another pstack skill (`/name` or "the **name** skill") | `read_file` `<pstack>/skills/<name>/SKILL.md` and follow it. When you tell the user to type it, write `/pstack:<name>` when `<pstack>` is under a `plugins/` folder, which is how `agy plugin install` puts it, and `/<name>` otherwise. pstack's `swarm` skill is not Antigravity's own `/swarm` or its `swarm` tool. Never call the `swarm` tool for it. |
@@ -32,7 +32,7 @@ The rows name the tools of the Antigravity App and the `agy` CLI. The Antigravit
 
 ## Models
 
-Each conversation runs on the model chosen in the model selector, or with `--model` and `--effort` in the `agy` CLI. A subagent takes only a tier, `Model`: `inherit` (the default, the session model), `flash_lite`, `flash`, or `pro`, never a model slug or an effort. So a pstack role runs on the session model unless the table gives it a tier. When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in Antigravity: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. Efforts and exact models fall back to the session's. Still run one subagent per panel entry, naming in each brief the seat it fills.
+Each conversation runs on the model chosen in the model selector, or with `--model` and `--effort` in the `agy` CLI. A subagent takes only a tier, `Model`: `inherit` (the default, the session model), `flash_lite`, `flash`, or `pro`, never a model slug or an effort. So a pstack role runs on the session model unless the table gives it a tier. When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in Antigravity: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. For example: `Model fallback in Antigravity: feature runs on the session model. No provider here offers claude-opus-5-5.` Keep the colon after the agent name and name the model the role actually runs on. Efforts and exact models fall back to the session's. Still run one subagent per panel entry, naming in each brief the seat it fills.
 
 | Cursor | Antigravity |
 | --- | --- |
