@@ -46,8 +46,31 @@ const TREES = {
       // A custom agent defaults to `primary`, which the `subagent` tool refuses to start.
       mode: "subagent",
     },
+    // An agent's body is its whole system prompt and it never reads the adapter, so a Cursor path in it is followed as written.
+    agentSwaps: {
+      "poteto-agent.md": [
+        [
+          "search `~/.cursor/plugins/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the copy whose `.cursor-plugin/plugin.json` has the highest `version`.",
+          "call the `skill` tool with `id: \"poteto-mode\"`. It loads the skill and prints the folder that holds its `SKILL.md`.",
+        ],
+        ["If no such file exists, stop and tell your parent.", "If the tool cannot load it, stop and tell your parent."],
+      ],
+    },
   },
 };
+
+// Each swap must match, so an upstream change to an agent fails the build instead of shipping a Cursor path.
+function swapAgentText(dir, swaps) {
+  for (const [name, pairs] of Object.entries(swaps)) {
+    const path = join(dir, name);
+    let text = readFileSync(path, "utf8");
+    for (const [from, to] of pairs) {
+      if (!text.includes(from)) throw new Error(`agents/${name} no longer contains ${from}. Update agentSwaps in scripts/build.mjs.`);
+      text = text.replace(from, to);
+    }
+    writeFileSync(path, text);
+  }
+}
 
 // Each swap must match, so an upstream change to the generator fails the build instead of producing a wrong tree.
 function patch(source, name, { label, manifests }) {
@@ -112,6 +135,7 @@ for (const [name, tree] of Object.entries(TREES)) {
     rmSync(stage, { recursive: true, force: true });
   }
   if (tree.agentFields) setAgentFields(join(HARNESS, name, "agents"), tree.agentFields);
+  if (tree.agentSwaps) swapAgentText(join(HARNESS, name, "agents"), tree.agentSwaps);
 }
 
 // Every manifest carries upstream's version, so each agent's updater sees a new upstream release as an update.
