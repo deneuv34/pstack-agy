@@ -32,7 +32,7 @@ pi has no subagent, todo, or question tool of its own. A pstack subagent is a se
 
 ## Models
 
-When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in pi: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. For example: `Model fallback in pi: feature runs on the session model. No provider here offers claude-opus-5-5.` Keep the colon after the agent name and name the model the role actually runs on.
+When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in pi: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. `<model>` is the `provider/id` it runs on, such as `openai-codex/gpt-6.1-sol`: the one you pass, or pi's default model, never a description such as "the session model". `<reason>` names the model the skill or rule asked for and why it is not used. For example: `Model fallback in pi: feature runs on openai-codex/gpt-6.1-sol. No provider here offers claude-opus-5-5.`
 
 | Cursor | pi |
 | --- | --- |

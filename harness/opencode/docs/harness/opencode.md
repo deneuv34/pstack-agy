@@ -36,7 +36,7 @@ A subagent cannot start subagents of its own unless the user raised `experimenta
 
 A `model` value is `<provider>/<model>`, with `#<variant>` for a reasoning level, such as `anthropic/claude-opus-5-5#xhigh`. The variants are the model's own. When a call names a variant the model does not have, the tool error lists the ones it has: take the highest one at or below the effort you wanted, or omit the variant.
 
-When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in OpenCode: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. For example: `Model fallback in OpenCode: feature runs on the session model. No provider here offers claude-opus-5-5.` Keep the colon after the agent name and name the model the role actually runs on. Omitting `model` because no `pstack-models.md` exists still needs the line when the skill's default names a model.
+When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in OpenCode: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. `<model>` is the `provider/model` id it runs on, such as `openai/gpt-6.2-sol`: the one you pass, or the session's model, never a description such as "the session model". `<reason>` names the model the skill or rule asked for and why it is not used. For example: `Model fallback in OpenCode: feature runs on openai/gpt-6.2-sol. No provider here offers claude-opus-5-5.` Omitting `model` because no `pstack-models.md` exists still needs the line when the skill's default names a model.
 
 | Cursor | OpenCode |
 | --- | --- |

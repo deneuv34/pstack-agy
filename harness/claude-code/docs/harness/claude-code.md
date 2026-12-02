@@ -38,7 +38,7 @@ pstack skills use Cursor names. In Claude Code, read this file once per session,
 | The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `~/.claude/rules/pstack-models.md`. Claude Code loads it into every new session, so its role lines are already in context. If they are not, read the file. If the file or the role's line is missing, use the skill's default slug. |
 | A role value `<model> <effort>`, such as `opus high` | `model: "opus"` and `effort: "high"`. |
 
-When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in Claude Code: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. For example: `Model fallback in Claude Code: swarm workers runs on the session model. gemini-4-neon is not a Claude model.` Keep the colon after the agent name and name the model the role actually runs on.
+When a subagent runs on another model than the skill or the rule names, put one line in your reply before you start it, `Model fallback in Claude Code: <role> runs on <model>. <reason>.`, once per role per run. Do not stop or ask. `<model>` is the model it runs on, such as `opus` or `claude-opus-5-5`, never a description such as "the session model". `<reason>` names the model the skill or rule asked for and why it is not used. For example: `Model fallback in Claude Code: swarm workers runs on claude-opus-5-5. gemini-4-neon is not a Claude model.`
 
 ## setup-pstack
 
