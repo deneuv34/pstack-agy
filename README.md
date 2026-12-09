@@ -35,13 +35,12 @@ Run a skill with `/skill:<name>`. To update, run `omp plugin marketplace update`
 ### Antigravity
 
 ```
-git clone https://github.com/deneuv34/pstack-agy
-agy plugin install ./pstack-agy/harness/antigravity
+agy plugin install https://github.com/deneuv34/pstack-agy
 ```
 
-This installs pstack as a plugin in `~/.gemini/config/plugins/pstack/`. Run a skill with `/pstack:<name>`, such as `/pstack:poteto-mode`. A bare `/poteto-mode` does nothing, and `/swarm` is Antigravity's own swarm, so pstack's is `/pstack:swarm`. To update, run `git pull`, then the install command again. To remove pstack, run `agy plugin uninstall pstack`.
+The command installs pstack as a plugin in `~/.gemini/config/plugins/pstack/`. Run a skill with `/pstack:<name>`, such as `/pstack:poteto-mode`. A bare `/poteto-mode` does nothing. `/swarm` is Antigravity's own swarm, so pstack's is `/pstack:swarm`. To update, run the install command again. To remove pstack, run `agy plugin uninstall pstack`.
 
-Without the `agy` CLI, run `node pstack-agy/scripts/install-antigravity.mjs` instead. It copies the skills and the two agents into `~/.gemini/config/skills/` and `~/.gemini/config/agents/`, with the docs beside them, and refuses to overwrite a skill or agent that it did not install. Start a new conversation, then run a skill with `/<name>`, such as `/poteto-mode`. Here pstack's `/swarm` takes the place of Antigravity's own. To update, run `git pull`, then the script again. To remove pstack, run the script with `--uninstall`. Use one way, not both.
+Without the `agy` CLI, clone the repository and copy `plugins/pstack/` into `~/.gemini/config/plugins/pstack/`.
 
 ### OpenCode
 
@@ -74,10 +73,10 @@ Run `setup-pstack` once to pick your models. Each adapter says where that agent 
 | --- | --- |
 | `upstream/` | A byte-for-byte copy of `pstack/`, `harness/pstack/`, and the tree generator from `cursor/plugins`. `UPSTREAM.json` records the commit and version. Never edit it. |
 | `adapters/` | One file per agent that maps Cursor's tool, subagent, model, and path names to that agent, in the shape of upstream's [Claude Code adapter](./upstream/pstack/docs/harness/claude-code.md). These files are the port. |
-| `harness/<agent>/` | The tree each agent installs. `claude-code` is upstream's own tree with the three swaps below. The others come from upstream's generator, run with that agent's adapter. Never edit them. |
+| `harness/<agent>/` | The tree each agent installs, except Antigravity, whose tree lives at `plugins/pstack/`. `claude-code` is upstream's own tree with the three swaps below. The others come from upstream's generator, run with that agent's adapter. Never edit them. |
+| `plugins/pstack/` | The Antigravity tree, generated the same way. It lives under `plugins/` so `agy plugin install` detects it from the repository URL. Never edit it. |
 | `scripts/sync.mjs` | Copies upstream into `upstream/`, then runs the build. |
-| `scripts/build.mjs` | Builds `harness/`, and stamps upstream's version into every manifest. |
-| `scripts/install-antigravity.mjs` | The Antigravity installer. |
+| `scripts/build.mjs` | Builds `harness/` and `plugins/pstack/`, and stamps upstream's version into every manifest. |
 | `scripts/install-opencode.mjs` | The OpenCode installer. |
 | `scripts/release.mjs` | Tags `main` and publishes its GitHub release, with notes made from the history since the last release. |
 
@@ -88,7 +87,7 @@ A generated tree differs from upstream in these places only:
 - The manifest is the one that agent reads: `.omp-plugin/plugin.json` for oh-my-pi, and `plugin.json` for pi and Antigravity. OpenCode reads none, so its tree keeps `plugin.json` only for the version that its installer records.
 - The `model:` line in `agents/poteto-agent.md` holds a Cursor slug. oh-my-pi would read it as its own model selector, and Antigravity takes a tier from each subagent call instead, so both trees drop the line. The OpenCode tree drops it too, as the next item says.
 - OpenCode 2 refuses a Cursor slug as a model, reads a file with a key it does not know, such as `is_background`, as an OpenCode 1 agent, and makes an agent with no `mode` a main agent that the `subagent` tool cannot start. So the OpenCode tree drops `model` and `is_background` from both agents and gives them `mode: subagent`.
-- `poteto-agent` never reads the adapter, so when its parent gives it no path to poteto-mode's `SKILL.md`, it would search `~/.cursor/plugins/` as its prompt says, find nothing, and stop. Every tree, Claude Code's included, swaps that search for the place its agent installs pstack: `~/.claude/plugins/` and `~/.claude/skills/`, `~/.pi/agent/` and `.pi/`, `~/.omp/plugins/`, `~/.gemini/config/`, or OpenCode's `skill` tool.
+- `poteto-agent` never reads the adapter, so when its parent gives it no path to poteto-mode's `SKILL.md`, it would search `~/.cursor/plugins/` as its prompt says, find nothing, and stop. Every tree, Claude Code's included, swaps that search for the place its agent installs pstack: `~/.claude/plugins/` and `~/.claude/skills/`, `~/.pi/agent/` and `.pi/`, `~/.omp/plugins/`, `~/.gemini/config/plugins/`, or OpenCode's `skill` tool.
 - Upstream's `poteto-agent` names its model with a Cursor slug, which Claude Code cannot use, so the Claude Code tree names `opus` instead.
 - Every adapter, Claude Code's included, asks for one `Model fallback in <agent>: ...` line whenever a subagent runs on another model than the skill or rule names. Upstream's Claude Code adapter only says "say so", which agents skipped in testing.
 - Antigravity gives an agent with no `tools` line read-only tools, and offers it as a main agent. So the Antigravity tree gives both agents `tools`, `inheritMcp`, `subagent: true`, and `mainAgent: false`.

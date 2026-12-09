@@ -11,7 +11,7 @@ import { join } from "node:path";
 const ROOT = join(import.meta.dirname, "..");
 const DRY_RUN = process.argv.includes("--dry-run");
 // What the agents install. A change anywhere else, such as CI or this repository's README, is not a release.
-const SHIPPED = ["harness", ".claude-plugin", ".omp-plugin", "package.json", "scripts/install-antigravity.mjs", "scripts/install-opencode.mjs"];
+const SHIPPED = ["harness", "plugins", ".claude-plugin", ".omp-plugin", "package.json", "scripts/install-opencode.mjs"];
 const SYNC = "chore(sync): ";
 
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
