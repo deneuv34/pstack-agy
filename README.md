@@ -45,11 +45,12 @@ Without the `agy` CLI, clone the repository and copy `plugins/pstack/` into `~/.
 ### OpenCode
 
 ```
-git clone https://github.com/deneuv34/pstack-agy
-node pstack-agy/scripts/install-opencode.mjs
+opencode plugin add 'git+https://github.com/deneuv34/pstack-agy.git#path:harness/opencode'
 ```
 
-This needs OpenCode 2. It copies the skills and the two agents into `~/.config/opencode/skills/` and `~/.config/opencode/agents/`, which OpenCode scans on start, with the docs beside them. It uses `$OPENCODE_CONFIG_DIR` or `$XDG_CONFIG_HOME/opencode` instead when you set them, as OpenCode does. It refuses to overwrite a skill or agent that it did not install. Restart OpenCode, then run a skill with `@<name>`, such as `@poteto-mode`. To update, run `git pull`, then the script again. To remove pstack, run the script with `--uninstall`.
+This needs OpenCode 2. The command installs pstack as a server plugin that registers the skills and both subagents at startup. Restart OpenCode or run `opencode reload`, then run a skill with `@<name>`, such as `@poteto-mode`. To update, run `opencode plugin update`. To remove pstack, run `opencode plugin remove 'git+https://github.com/deneuv34/pstack-agy.git#path:harness/opencode'`.
+
+If you previously used the removed installer script, delete the files listed in `~/.config/opencode/pstack-install.json` and that record file. Config files override plugin registrations.
 
 OpenCode 1 is not supported: its subagent tool and permission names differ from the ones the adapter maps to.
 
@@ -58,10 +59,8 @@ What works differently in OpenCode, and why:
 - A subagent cannot start subagents of its own until you set `experimental.subagent_depth` above 1 in `opencode.json`. Without it, a pstack step that nests subagents runs that work in the subagent itself.
 - Todo lists need `experimental.todo: true`. Without it, the agent keeps the list in its replies.
 - OpenCode uses an agent file's body as the agent's whole system prompt, so `poteto-agent` and `comment-sicko` run without OpenCode's own base prompt, as they do in Claude Code.
-- `setup-pstack` writes `pstack-models.md` into the same folder the installer used. OpenCode reads it every session only if you add it to `instructions` in `opencode.json`. Otherwise the agent reads it when a skill needs a model.
+- `setup-pstack` writes `pstack-models.md` into OpenCode's global config folder (`$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`). OpenCode reads it every session only if you add it to `instructions` in `opencode.json`. Otherwise the agent reads it when a skill needs a model.
 - Sessions live in OpenCode's database, so the skills that read past transcripts fall back to git history.
-
-There is no `opencode plugin add` route yet. An OpenCode 2 plugin is JavaScript that registers skills and agents at runtime, and this port ships no runtime code that it cannot test against OpenCode itself.
 
 ### First run, every agent
 
@@ -72,19 +71,18 @@ Run `setup-pstack` once to pick your models. Each adapter says where that agent 
 | Path | What it is |
 | --- | --- |
 | `upstream/` | A byte-for-byte copy of `pstack/`, `harness/pstack/`, and the tree generator from `cursor/plugins`. `UPSTREAM.json` records the commit and version. Never edit it. |
-| `adapters/` | One file per agent that maps Cursor's tool, subagent, model, and path names to that agent, in the shape of upstream's [Claude Code adapter](./upstream/pstack/docs/harness/claude-code.md). These files are the port. |
+| `adapters/` | One file per agent that maps Cursor's tool, subagent, model, and path names to that agent, in the shape of upstream's [Claude Code adapter](./upstream/pstack/docs/harness/claude-code.md), plus `opencode-plugin.js`, the OpenCode 2 plugin entrypoint. These files are the port. |
 | `harness/<agent>/` | The tree each agent installs, except Antigravity, whose tree lives at `plugins/pstack/`. `claude-code` is upstream's own tree with the three swaps below. The others come from upstream's generator, run with that agent's adapter. Never edit them. |
 | `plugins/pstack/` | The Antigravity tree, generated the same way. It lives under `plugins/` so `agy plugin install` detects it from the repository URL. Never edit it. |
 | `scripts/sync.mjs` | Copies upstream into `upstream/`, then runs the build. |
 | `scripts/build.mjs` | Builds `harness/` and `plugins/pstack/`, and stamps upstream's version into every manifest. |
-| `scripts/install-opencode.mjs` | The OpenCode installer. |
 | `scripts/release.mjs` | Tags `main` and publishes its GitHub release, with notes made from the history since the last release. |
 
 A generated tree differs from upstream in these places only:
 
 - The 22 skills that use Cursor names get one line under their title. It tells the agent to read its adapter first, the same line that upstream adds for Claude Code.
 - `docs/harness/` holds that agent's adapter.
-- The manifest is the one that agent reads: `.omp-plugin/plugin.json` for oh-my-pi, and `plugin.json` for pi and Antigravity. OpenCode reads none, so its tree keeps `plugin.json` only for the version that its installer records.
+- The manifest is the one that agent reads: `.omp-plugin/plugin.json` for oh-my-pi, `plugin.json` for pi and Antigravity, and `package.json` with `index.js` for OpenCode.
 - The `model:` line in `agents/poteto-agent.md` holds a Cursor slug. oh-my-pi would read it as its own model selector, and Antigravity takes a tier from each subagent call instead, so both trees drop the line. The OpenCode tree drops it too, as the next item says.
 - OpenCode 2 refuses a Cursor slug as a model, reads a file with a key it does not know, such as `is_background`, as an OpenCode 1 agent, and makes an agent with no `mode` a main agent that the `subagent` tool cannot start. So the OpenCode tree drops `model` and `is_background` from both agents and gives them `mode: subagent`.
 - `poteto-agent` never reads the adapter, so when its parent gives it no path to poteto-mode's `SKILL.md`, it would search `~/.cursor/plugins/` as its prompt says, find nothing, and stop. Every tree, Claude Code's included, swaps that search for the place its agent installs pstack: `~/.claude/plugins/` and `~/.claude/skills/`, `~/.pi/agent/` and `.pi/`, `~/.omp/plugins/`, `~/.gemini/config/plugins/`, or OpenCode's `skill` tool.

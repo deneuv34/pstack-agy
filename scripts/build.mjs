@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 
+import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const ROOT = join(import.meta.dirname, "..");
 const UPSTREAM = join(ROOT, "upstream");
@@ -49,8 +51,7 @@ const TREES = {
   },
   opencode: {
     label: "OpenCode",
-    // OpenCode reads no manifest. plugin.json carries the version that install-opencode.mjs records.
-    manifests: ["plugin.json"],
+    manifests: [],
     agentFields: {
       // OpenCode 2 takes `provider/model#variant`, and a Cursor slug there fails the subagent. A subagent with no model runs on its parent's.
       model: null,
@@ -63,6 +64,24 @@ const TREES = {
       "call the `skill` tool with `id: \"poteto-mode\"`. It loads the skill and prints the folder that holds its `SKILL.md`.",
       "If the tool cannot load it, stop and tell your parent.",
     ),
+    async afterBuild(dest, { version }) {
+      cpSync(join(ROOT, "adapters", "opencode-plugin.js"), join(dest, "index.js"));
+      // No scripts or dependencies: OpenCode 2's standalone binary fails git prepare scripts when installing a plugin.
+      const pkg = {
+        name: "pstack-opencode",
+        version,
+        private: true,
+        description: "pstack (cursor/plugins) for OpenCode 2",
+        license: "MIT",
+        type: "module",
+        exports: {
+          ".": "./index.js",
+          "./server": "./index.js",
+        },
+      };
+      writeFileSync(join(dest, "package.json"), `${JSON.stringify(pkg, null, 2)}\n`);
+      await verifyOpenCodePlugin(dest);
+    },
   },
 };
 
@@ -174,9 +193,95 @@ function setAgentFields(dir, fields) {
   }
 }
 
+async function verifyOpenCodePlugin(dest) {
+  const { default: plugin } = await import(pathToFileURL(join(dest, "index.js")).href);
+  assert.equal(plugin.id, "pstack");
+  assert.equal(typeof plugin.setup, "function");
+
+  const runSetup = async (skills = new Map(), agents = new Map()) => {
+    const ctx = {
+      skill: {
+        async transform(edit) {
+          edit({
+            get: (id) => skills.get(id),
+            add: (skill) => {
+              if (skills.has(skill.id)) throw new Error(`duplicate skill ${skill.id}`);
+              skills.set(skill.id, skill);
+            },
+          });
+        },
+      },
+      agent: {
+        async transform(edit) {
+          edit({
+            get: (id) => agents.get(id),
+            update: (id, update) => {
+              const item = agents.get(id) ?? { id };
+              update(item);
+              agents.set(id, item);
+            },
+          });
+        },
+      },
+    };
+    await plugin.setup(ctx);
+    return { skills, agents };
+  };
+
+  const { skills, agents } = await runSetup();
+
+  const expectedSkills = readdirSync(join(dest, "skills"))
+    .filter((name) => existsSync(join(dest, "skills", name, "SKILL.md")))
+    .sort();
+  assert.deepEqual([...skills.keys()].sort(), expectedSkills);
+  for (const id of expectedSkills) {
+    const skill = skills.get(id);
+    assert.equal(skill.id, id);
+    assert.equal(skill.name, id);
+    assert.equal(skill.path, join(dest, "skills", id, "SKILL.md"));
+    assert.equal(existsSync(skill.path), true, `skill ${id} path does not exist: ${skill.path}`);
+    assert.equal(typeof skill.description, "string", `skill ${id} missing description`);
+    assert.ok(skill.description.trim().length > 0, `skill ${id} has empty description`);
+    assert.ok(!/^[>|][+-]?(?:\s|$)/.test(skill.description), `skill ${id} has unparsed YAML block indicator`);
+    assert.ok(!skill.description.includes('\\"'), `skill ${id} has unescaped \\\\" in description`);
+    assert.equal(typeof skill.content, "string");
+    assert.ok(skill.content.trim().length > 0, `skill ${id} has empty content`);
+  }
+
+  assert.equal(skills.get("setup-pstack")?.autoinvoke, undefined);
+  assert.equal("autoinvoke" in skills.get("setup-pstack"), false);
+  assert.equal(skills.get("poteto-mode")?.autoinvoke, false);
+
+  const expectedAgents = readdirSync(join(dest, "agents"))
+    .filter((name) => name.endsWith(".md"))
+    .map((name) => name.slice(0, -3))
+    .sort();
+  assert.deepEqual([...agents.keys()].sort(), expectedAgents);
+  for (const id of expectedAgents) {
+    const agent = agents.get(id);
+    assert.equal(agent.name, id);
+    assert.equal(agent.mode, "subagent");
+    assert.equal(typeof agent.description, "string");
+    assert.ok(agent.description.trim().length > 0, `agent ${id} has empty description`);
+    assert.equal(typeof agent.system, "string");
+    assert.ok(agent.system.trim().length > 0, `agent ${id} has empty system prompt`);
+  }
+
+  const existingSkill = { id: "poteto-mode", name: "custom" };
+  const existingAgent = { id: "poteto-agent", name: "custom" };
+  const preserved = await runSetup(
+    new Map([["poteto-mode", existingSkill]]),
+    new Map([["poteto-agent", existingAgent]]),
+  );
+  assert.equal(preserved.skills.get("poteto-mode"), existingSkill);
+  assert.equal(preserved.agents.get("poteto-agent"), existingAgent);
+}
+
 rmSync(HARNESS, { recursive: true, force: true });
 cpSync(join(UPSTREAM, "harness", "pstack", "claude-code"), join(HARNESS, "claude-code"), { recursive: true });
 swapText(join(HARNESS, "claude-code"), CLAUDE_CODE.swaps);
+
+const { version } = JSON.parse(readFileSync(join(UPSTREAM, "pstack", "plugin.json"), "utf8"));
 
 const generator = readFileSync(join(UPSTREAM, GENERATOR), "utf8");
 for (const [name, tree] of Object.entries(TREES)) {
@@ -197,10 +302,9 @@ for (const [name, tree] of Object.entries(TREES)) {
   }
   if (tree.agentFields) setAgentFields(join(dest, "agents"), tree.agentFields);
   if (tree.swaps) swapText(dest, tree.swaps);
+  if (tree.afterBuild) await tree.afterBuild(dest, { version });
 }
 
-// Every manifest carries upstream's version, so each agent's updater sees a new upstream release as an update.
-const { version } = JSON.parse(readFileSync(join(UPSTREAM, "pstack", "plugin.json"), "utf8"));
 const stamp = (path, edit) => {
   const json = JSON.parse(readFileSync(join(ROOT, path), "utf8"));
   edit(json);
