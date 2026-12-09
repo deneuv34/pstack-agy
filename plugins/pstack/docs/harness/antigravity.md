@@ -11,7 +11,7 @@ The rows name the tools of the Antigravity App and the `agy` CLI. The Antigravit
 | `Task` | `invoke_subagent`, with `TypeName`, `Role`, and `Prompt`, and `Model` and `Workspace` when a row below sets them. A subagent starts with a fresh context, so the brief carries everything it needs. Before each call, map the role's model with Models. When the role falls back, write the Models fallback line first, in that exact shape. |
 | `AskQuestion` | `ask_question`. When the session has none, ask in plain text. |
 | Open a todolist, or copy steps into the todolist tool | `update_steps`, which replaces the whole list each call, when the session offers it. Otherwise keep the list in your reply and update it at each phase. |
-| Run another pstack skill (`/name` or "the **name** skill") | `read_file` `<pstack>/skills/<name>/SKILL.md` and follow it. When you tell the user to type it, write `/pstack:<name>` when `<pstack>` is under a `plugins/` folder, which is how `agy plugin install` puts it, and `/<name>` otherwise. pstack's `swarm` skill is not Antigravity's own `/swarm` or its `swarm` tool. Never call the `swarm` tool for it. |
+| Run another pstack skill (`/name` or "the **name** skill") | `read_file` `<pstack>/skills/<name>/SKILL.md` and follow it. When you tell the user to type it, write `/pstack:<name>`, which is how Antigravity exposes a plugin's skills. pstack's `swarm` skill is not Antigravity's own `/swarm` or its `swarm` tool. Never call the `swarm` tool for it. |
 | `Grep`, `Glob` | `run_command` with `rg`. |
 
 ## Subagent fields
@@ -56,7 +56,7 @@ Antigravity loads every rule in `~/.gemini/config/rules/`, so `setup-pstack` wri
 | Cursor | Antigravity |
 | --- | --- |
 | `.cursor/skills/`, `~/.cursor/skills/` | `.agents/skills/`, `~/.gemini/config/skills/` |
-| `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `~/.gemini/config/plugins/pstack/` after `agy plugin install`, with the version in `<pstack>/plugin.json`. After pstack's installer script, `~/.gemini/config/`, which holds `skills/` and `agents/`, with the version in `~/.gemini/config/pstack-install.json`. |
+| `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `~/.gemini/config/plugins/pstack/` after `agy plugin install`, with the version in `<pstack>/plugin.json`. |
 | `.cursor/rules/*.mdc`, always-applied rules | `AGENTS.md` (or `GEMINI.md`) in the project, or `.agents/rules/*.md` with `trigger: always_on` frontmatter. Antigravity never reads `.mdc` files. The model rule is the exception. See Models. |
 | `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when that file exists. The plugin ships the skills, `docs/guide/`, and `README.md`. Read the local copy and never fetch it. Give the user the URL when they need a link. |
 | Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | Antigravity stores conversations in a binary format you cannot read. Use the conversation artifacts, such as task lists, plans, and walkthroughs, in `~/.gemini/antigravity/brain/<conversation-id>/` for the App and `~/.gemini/antigravity-cli/brain/<conversation-id>/` for the `agy` CLI, when they exist, and git history otherwise. `run_command` sees the current conversation's ID in `ANTIGRAVITY_CONVERSATION_ID`. Say which you used. |

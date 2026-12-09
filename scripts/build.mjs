@@ -1,13 +1,9 @@
 #!/usr/bin/env node
-// Build harness/<agent>/ from upstream/ with no hand edits.
-// claude-code is the tree upstream generates, copied as is except for CLAUDE_CODE.swaps. Every other tree comes from upstream's own generator,
-// pointed at that agent's adapter in adapters/, so its files match upstream byte for byte except the one adapter
-// line each wrapped SKILL.md gets, exactly as upstream does for Claude Code.
 
 import { execFileSync } from "node:child_process";
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 
 const ROOT = join(import.meta.dirname, "..");
 const UPSTREAM = join(ROOT, "upstream");
@@ -34,6 +30,7 @@ const TREES = {
   },
   antigravity: {
     label: "Antigravity",
+    dest: join("plugins", "pstack"),
     manifests: ["plugin.json"],
     agentFields: {
       // Antigravity takes a subagent's tier, never a slug, from each invoke_subagent call.
@@ -47,7 +44,7 @@ const TREES = {
       mainAgent: "false",
     },
     swaps: lookup(
-      "search `~/.gemini/config/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the one under `plugins/pstack/`, which `agy plugin install` keeps current.",
+      "search `~/.gemini/config/plugins/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the one under `plugins/pstack/`, which `agy plugin install` keeps current.",
     ),
   },
   opencode: {
@@ -183,6 +180,7 @@ swapText(join(HARNESS, "claude-code"), CLAUDE_CODE.swaps);
 
 const generator = readFileSync(join(UPSTREAM, GENERATOR), "utf8");
 for (const [name, tree] of Object.entries(TREES)) {
+  const dest = join(ROOT, tree.dest ?? join("harness", name));
   const stage = mkdtempSync(join(tmpdir(), `pstack-${name}-`));
   try {
     cpSync(join(UPSTREAM, "pstack"), join(stage, "pstack"), { recursive: true });
@@ -191,12 +189,14 @@ for (const [name, tree] of Object.entries(TREES)) {
     writeFileSync(join(stage, GENERATOR), patch(generator, name, tree));
     process.stdout.write(`${name}: `);
     execFileSync(process.execPath, [join(stage, GENERATOR)], { stdio: "inherit" });
-    cpSync(join(stage, "harness", "pstack", name), join(HARNESS, name), { recursive: true });
+    rmSync(dest, { recursive: true, force: true });
+    mkdirSync(dirname(dest), { recursive: true });
+    cpSync(join(stage, "harness", "pstack", name), dest, { recursive: true });
   } finally {
     rmSync(stage, { recursive: true, force: true });
   }
-  if (tree.agentFields) setAgentFields(join(HARNESS, name, "agents"), tree.agentFields);
-  if (tree.swaps) swapText(join(HARNESS, name), tree.swaps);
+  if (tree.agentFields) setAgentFields(join(dest, "agents"), tree.agentFields);
+  if (tree.swaps) swapText(dest, tree.swaps);
 }
 
 // Every manifest carries upstream's version, so each agent's updater sees a new upstream release as an update.
