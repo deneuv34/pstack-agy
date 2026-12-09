@@ -43,7 +43,7 @@ When a subagent runs on another model than the skill or the rule names, put one 
 | `claude-<family>-<version>-<effort>[-fast]`, such as `claude-opus-5-5-xhigh` | `model: "<provider>/claude-<family>-<version>#<effort>"`, such as `anthropic/claude-opus-5-5#xhigh`. Drop `-fast`. Take the provider from the model picker (`/models`). If no provider offers the model, omit `model`, and write the fallback line. |
 | A `gemini-*`, `gpt-*`, `grok-*`, or other slug | Split it the same way, with the last token as the variant: `gemini-4-neon-high` is `<provider>/gemini-4-neon#high`. If no provider offers the model, omit `model` so the subagent runs on the parent's model, and write the fallback line. |
 | `auto` or `inherit-parent` | Omit `model`. |
-| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `<config>/pstack-models.md`, where `<config>` is `$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`, the folder pstack's installer used. OpenCode loads it only when the user lists it under `instructions` in `opencode.json`, so read it when a skill needs a role's model. If the file or the role's line is missing, use the skill's default slug. |
+| The `pstack-models.mdc` rule, `~/.cursor/rules/pstack-models.mdc` | `<config>/pstack-models.md`, where `<config>` is `$OPENCODE_CONFIG_DIR`, else `$XDG_CONFIG_HOME/opencode`, else `~/.config/opencode`, OpenCode's global config folder. OpenCode loads it only when the user lists it under `instructions` in `opencode.json`, so read it when a skill needs a role's model. If the file or the role's line is missing, use the skill's default slug. |
 | A role value `<model> <effort>`, such as `anthropic/claude-opus-5-5 high` | `model: "<model>#<effort>"`. |
 
 ## setup-pstack
@@ -60,9 +60,9 @@ OpenCode loads no rule files, so `setup-pstack` writes a plain file that this ad
 | Cursor | OpenCode |
 | --- | --- |
 | `.cursor/skills/`, `~/.cursor/skills/` | `.opencode/skills/`, `~/.config/opencode/skills/`. OpenCode also reads `.claude/skills/` and `.agents/skills/`. |
-| `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `~/.config/opencode/`, which holds `skills/` and `agents/` after pstack's installer script, with the version in `~/.config/opencode/pstack-install.json` and `<pstack>/plugin.json`. |
+| `~/.cursor/plugins/`, `.cursor-plugin/plugin.json` | `<pstack>`, the plugin folder under OpenCode's cache after `opencode plugin add`, with the version in `<pstack>/package.json`. |
 | `.cursor/rules/*.mdc`, always-applied rules | `AGENTS.md` in the project, or `~/.config/opencode/AGENTS.md` for every project, or a file listed under `instructions` in `opencode.json`. OpenCode never reads `.mdc` files. The model rule is the exception. See Models. |
-| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when that file exists. The install ships the skills, `docs/guide/`, and `README.md`. Read the local copy and never fetch it. Give the user the URL when they need a link. |
+| `https://github.com/cursor/plugins/blob/main/pstack/<path>` | `<pstack>/<path>` when that file exists. The plugin ships the skills, `docs/guide/`, and `README.md`. Read the local copy and never fetch it. Give the user the URL when they need a link. |
 | Transcripts in `~/.cursor/projects/<slug>/agent-transcripts/` | OpenCode keeps sessions in a database, not in files you can read. `opencode debug paths db` prints where. Use a session search tool when the session lists one, and git history otherwise. Say which you used. |
 
 ## Cursor-only features

@@ -1,0 +1,12 @@
+{
+  "name": "pstack-opencode",
+  "version": "0.15.51",
+  "private": true,
+  "description": "pstack (cursor/plugins) for OpenCode 2",
+  "license": "MIT",
+  "type": "module",
+  "exports": {
+    ".": "./index.js",
+    "./server": "./index.js"
+  }
+}
