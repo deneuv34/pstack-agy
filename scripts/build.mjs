@@ -45,6 +45,8 @@ const TREES = {
       subagent: "true",
       mainAgent: "false",
     },
+    // Keep every pstack skill manual-only (/pstack:<name>) in Antigravity so none stay in the model's skill catalog.
+    skillFields: { "disable-model-invocation": "true" },
     swaps: lookup(
       "search `~/.gemini/config/plugins/` for a file whose path ends in `skills/poteto-mode/SKILL.md`. If more than one file matches, use the one under `plugins/pstack/`, which `agy plugin install` keeps current.",
     ),
@@ -167,29 +169,39 @@ function patch(source, name, { label, manifests }) {
   return source.replaceAll("Claude Code", label);
 }
 
+function setFrontmatter(path, label, fields) {
+  const text = readFileSync(path, "utf8");
+  const match = text.match(/^---\n([\s\S]*?\n)---\n/);
+  if (!match) throw new Error(`${label} has no frontmatter. Update setFrontmatter.`);
+  // Each key owns its line and the indented lines under it, such as a YAML list.
+  const entries = match[1].split(/\n(?=\S)/).filter(Boolean);
+  for (const [key, value] of Object.entries(fields)) {
+    const index = entries.findIndex((entry) => entry.startsWith(`${key}:`));
+    if (value === null) {
+      if (index !== -1) entries.splice(index, 1);
+    } else if (index === -1) entries.push(`${key}: ${value}`);
+    else entries[index] = `${key}: ${value}`;
+  }
+  const frontmatter = `${entries.map((entry) => entry.replace(/\n$/, "")).join("\n")}\n`;
+  // A key in a shape the rewrite missed would ship the Cursor value, so fail instead.
+  for (const [key, value] of Object.entries(fields)) {
+    const lines = frontmatter.split("\n").filter((line) => line.startsWith(`${key}:`));
+    const want = value === null ? [] : [`${key}: ${value}`];
+    if (lines.join("\n") !== want.join("\n")) throw new Error(`${label} has ${JSON.stringify(lines)} for ${key}. Update setFrontmatter.`);
+  }
+  writeFileSync(path, `---\n${frontmatter}---\n${text.slice(match[0].length)}`);
+}
+
 function setAgentFields(dir, fields) {
   for (const name of readdirSync(dir).filter((name) => name.endsWith(".md"))) {
-    const path = join(dir, name);
-    const text = readFileSync(path, "utf8");
-    const match = text.match(/^---\n([\s\S]*?\n)---\n/);
-    if (!match) throw new Error(`agents/${name} has no frontmatter. Update setAgentFields.`);
-    // Each key owns its line and the indented lines under it, such as a YAML list.
-    const entries = match[1].split(/\n(?=\S)/).filter(Boolean);
-    for (const [key, value] of Object.entries(fields)) {
-      const index = entries.findIndex((entry) => entry.startsWith(`${key}:`));
-      if (value === null) {
-        if (index !== -1) entries.splice(index, 1);
-      } else if (index === -1) entries.push(`${key}: ${value}`);
-      else entries[index] = `${key}: ${value}`;
-    }
-    const frontmatter = `${entries.map((entry) => entry.replace(/\n$/, "")).join("\n")}\n`;
-    // A key in a shape the rewrite missed would ship the Cursor value, so fail instead.
-    for (const [key, value] of Object.entries(fields)) {
-      const lines = frontmatter.split("\n").filter((line) => line.startsWith(`${key}:`));
-      const want = value === null ? [] : [`${key}: ${value}`];
-      if (lines.join("\n") !== want.join("\n")) throw new Error(`agents/${name} has ${JSON.stringify(lines)} for ${key}. Update setAgentFields.`);
-    }
-    writeFileSync(path, `---\n${frontmatter}---\n${text.slice(match[0].length)}`);
+    setFrontmatter(join(dir, name), `agents/${name}`, fields);
+  }
+}
+
+function setSkillFields(dir, fields) {
+  for (const name of readdirSync(dir)) {
+    const path = join(dir, name, "SKILL.md");
+    if (existsSync(path)) setFrontmatter(path, `skills/${name}/SKILL.md`, fields);
   }
 }
 
@@ -301,6 +313,7 @@ for (const [name, tree] of Object.entries(TREES)) {
     rmSync(stage, { recursive: true, force: true });
   }
   if (tree.agentFields) setAgentFields(join(dest, "agents"), tree.agentFields);
+  if (tree.skillFields) setSkillFields(join(dest, "skills"), tree.skillFields);
   if (tree.swaps) swapText(dest, tree.swaps);
   if (tree.afterBuild) await tree.afterBuild(dest, { version });
 }

@@ -89,6 +89,7 @@ A generated tree differs from upstream in these places only:
 - Upstream's `poteto-agent` names its model with a Cursor slug, which Claude Code cannot use, so the Claude Code tree names `opus` instead.
 - Every adapter, Claude Code's included, asks for one `Model fallback in <agent>: ...` line whenever a subagent runs on another model than the skill or rule names. Upstream's Claude Code adapter only says "say so", which agents skipped in testing.
 - Antigravity gives an agent with no `tools` line read-only tools, and offers it as a main agent. So the Antigravity tree gives both agents `tools`, `inheritMcp`, `subagent: true`, and `mainAgent: false`.
+- In Antigravity, every skill gets `disable-model-invocation: true` so `pstack` stays manual-only via `/pstack:<name>` and does not remain in the model's skill catalog.
 - A link to a pstack file that a tree leaves out points at that file on GitHub, as upstream's generator does.
 
 The build runs upstream's generator, so its checks run too. When upstream starts using a Cursor name that an adapter has no row for, or changes the generator in a way the build does not expect, the build fails instead of shipping a wrong tree.
