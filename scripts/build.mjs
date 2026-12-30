@@ -35,7 +35,7 @@ const TREES = {
     dest: join("plugins", "pstack"),
     manifests: ["plugin.json"],
     agentFields: {
-      // Antigravity takes a subagent's tier, never a slug, from each invoke_subagent call.
+      // Upstream sets a Cursor slug that Antigravity rejects. Pass Model on each invoke_subagent call instead.
       model: null,
       // Without `tools` an Antigravity agent gets read-only tools, so poteto-agent could not edit or run anything.
       // A name that is not an Antigravity tool stops the agent from starting. MCP tools come from inheritMcp.
